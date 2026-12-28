@@ -332,7 +332,8 @@ def test_each_object_slices_with_its_own_filaments_measured_compensation(tmp_pat
     for project in (job.output, roundtrip):
         objects = _object_settings(project)
         assert (objects["in PETG"]["xy_hole_compensation"], objects["in PETG"]["xy_contour_compensation"]) == ("0.1", "-0.05")
-        assert (objects["in PLA"]["xy_hole_compensation"], objects["in PLA"]["xy_contour_compensation"]) == ("0", "0")
+        # Nothing is measured for PLA, and the project's own values are already 0.
+        assert not {"xy_hole_compensation", "xy_contour_compensation"} & objects["in PLA"].keys()
     (petg,) = [i.rect for p in plan.plates for i in p.instances if plan.instance_name(i) == "in PETG"]
     (pla,) = [i.rect for p in plan.plates for i in p.instances if plan.instance_name(i) == "in PLA"]
     hole_petg, width_petg = _walls_at(gcode, 3.0, ((petg.x0 + petg.x1) / 2, (petg.y0 + petg.y1) / 2), 12)

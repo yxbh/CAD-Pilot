@@ -67,3 +67,13 @@ def part_compensation(profile: PrintProfile, filament: str, now: Mapping[str, fl
         changed = {key: (then[key], now[key]) for key in CONDITIONS if not _same(then[key], now[key])}
         found.append(Compensation(kind, measurement.mm, measurement, changed))
     return found
+
+
+def own_settings(found: list[Compensation], project: Mapping, *, calibrating: bool) -> dict[str, str]:
+    """The Bambu settings a part needs of its own for these values: those that differ from the
+    project's, so Bambu Studio does not show a value nobody changed as a change. A calibration
+    coupon's are always its own, so that a later change to the project's cannot reach it."""
+    # Rounded to Bambu's 0.0001 mm; adding 0.0 turns -0.0 into 0.
+    values = {c.setting: round(c.mm, 4) + 0.0 for c in found}
+    # Written without an exponent, which Bambu would not read.
+    return {key: f"{mm:g}" for key, mm in values.items() if calibrating or mm != float(setting(project[key]))}
