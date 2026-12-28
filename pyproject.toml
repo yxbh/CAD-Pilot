@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Personal agentic CAD workbench with visual review and geometric checks"
 requires-python = ">=3.12"
 dependencies = [
-    "build123d>=0.13",
+    # 0.15 moves to another OCP package, which the STEP export does not work with.
+    "build123d>=0.13,<0.15",
     "cadquery-ocp-novtk>=8",
     "ezdxf",
     "lxml",
