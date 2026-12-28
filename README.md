@@ -22,7 +22,7 @@ Pop-Location
 
 Playwright's Chromium draws the Explorer's views in the background (confirming loads, captures and renders) and runs its browser checks; STEP generation does not need it. Installing and running third-party tools executes code; this is not a sandbox. Dependency locks stay local to each machine (see AGENTS.md).
 
-The CAD integration uses build123d 0.13+ and the OCP 8+ collection, topology-cast and bounding-box APIs. `pyproject.toml` declares minimums without upper caps, and build123d's own constraints select its OCP family. For a dependency update, resolve afresh with `uv sync --upgrade` in a disposable checkout using the configured feeds, then run the checks; minimum versions alone do not certify future releases.
+The CAD integration uses build123d 0.13 or 0.14 and the OCP 8+ collection, topology-cast and bounding-box APIs. `pyproject.toml` declares minimums, with an upper cap only on build123d: 0.15 is built on nanocct instead of OCP, which the cad tools and the Explorer import directly, and neither takes the other's shapes. build123d's own constraints select its OCP family. For a dependency update, resolve afresh with `uv sync --upgrade` in a disposable checkout using the configured feeds, then run the checks; minimum versions alone do not certify future releases.
 
 In the Copilot desktop, reload project extensions and open **CAD Explorer**.
 

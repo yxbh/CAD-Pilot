@@ -332,7 +332,8 @@ def test_each_object_slices_with_its_own_filaments_measured_compensation(tmp_pat
     for project in (job.output, roundtrip):
         objects = _object_settings(project)
         assert (objects["in PETG"]["xy_hole_compensation"], objects["in PETG"]["xy_contour_compensation"]) == ("0.1", "-0.05")
-        assert (objects["in PLA"]["xy_hole_compensation"], objects["in PLA"]["xy_contour_compensation"]) == ("0", "0")
+        # Nothing is measured for PLA, and the project's own values are already 0.
+        assert not {"xy_hole_compensation", "xy_contour_compensation"} & objects["in PLA"].keys()
     (petg,) = [i.rect for p in plan.plates for i in p.instances if plan.instance_name(i) == "in PETG"]
     (pla,) = [i.rect for p in plan.plates for i in p.instances if plan.instance_name(i) == "in PLA"]
     hole_petg, width_petg = _walls_at(gcode, 3.0, ((petg.x0 + petg.x1) / 2, (petg.y0 + petg.y1) / 2), 12)
@@ -351,9 +352,11 @@ def test_a_calibration_coupon_slices_at_zero_whatever_the_profile_measured(tmp_p
     job = parse_job({"parts": [{"file": "holes.step", "turn": False}]}, base=tmp_path, default_output=tmp_path / "holes.3mf")
     plan = plan_project(job, parse_profile(_measured_profile()), STUDIO, calibration="hole")
     write_project(plan, job.output)
-    settings = _object_settings(job.output)["holes"]
-    assert (settings["xy_hole_compensation"], settings["xy_contour_compensation"]) == ("0", "0")
-    gcode, _ = _slice_keeping_gcode(job.output, tmp_path)
+    gcode, roundtrip = _slice_keeping_gcode(job.output, tmp_path)
+    # save-compensation reads both from a coupon, also from one Bambu Studio has saved again.
+    for project in (job.output, roundtrip):
+        settings = _object_settings(project)["holes"]
+        assert (settings["xy_hole_compensation"], settings["xy_contour_compensation"]) == ("0", "0")
     (instance,) = plan.plates[0].instances
     # The one hole sits mid-length, a wall and the dimple band in from the front edge (see coupon.py).
     from print.coupon import DIMPLE_BAND_MM, WALL_MM

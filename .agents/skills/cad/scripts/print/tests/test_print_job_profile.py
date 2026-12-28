@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from print.cli import _path
-from print.compensation import part_compensation
+from print.compensation import Compensation, own_settings, part_compensation
 from print.job import JobError, load_job, parse_job
 from print.profile import ProfileError, load_profile, parse_profile, record_compensation
 
@@ -48,6 +48,19 @@ def test_compensation_is_measured_per_printer_and_filament():
     assert hole.mm == 0.1 and hole.changed == {"resolution": (0.003, 0.012)}
     (hole, _) = part_compensation(profile, "PETG", {**NOW, "filament_preset": "Bambu PETG HF @BBL H2D 0.4 nozzle"}, calibrating=False)
     assert hole.changed == {"filament_preset": (PETG["preset"], "Bambu PETG HF @BBL H2D 0.4 nozzle")}
+
+
+@pytest.mark.parametrize(("hole", "contour", "project_hole", "calibrating", "own"), [
+    (0.0, 0.0, "0", False, {}),
+    (0.1, -0.05, "0", False, {"xy_hole_compensation": "0.1", "xy_contour_compensation": "-0.05"}),
+    (0.1, 0.0, "0", False, {"xy_hole_compensation": "0.1"}),
+    (0.00004, -0.00004, "0", False, {}),  # under what Bambu keeps
+    (0.0, 0.0, "0.1", False, {"xy_hole_compensation": "0"}),  # a process preset with a value of its own
+    (0.0, 0.0, "0", True, {"xy_hole_compensation": "0", "xy_contour_compensation": "0"}),
+])
+def test_a_part_gets_its_own_compensation_only_where_the_project_slices_with_another(hole, contour, project_hole, calibrating, own):
+    project = {"xy_hole_compensation": project_hole, "xy_contour_compensation": "0"}
+    assert own_settings([Compensation("hole", hole), Compensation("contour", contour)], project, calibrating=calibrating) == own
 
 
 def test_saving_compensation_changes_only_that_filament_on_that_printer(tmp_path):

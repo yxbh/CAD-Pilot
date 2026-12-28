@@ -1,4 +1,4 @@
-build123d
+build123d>=0.13,<0.15
 ezdxf
 numpy
 scipy

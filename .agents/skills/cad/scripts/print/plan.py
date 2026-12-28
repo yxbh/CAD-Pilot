@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from scipy.spatial import ConvexHull
 
 from .bambu import BED_TEMPERATURE_KEYS, BambuStudio, Presets, setting
-from .compensation import Compensation, conditions, part_compensation
+from .compensation import Compensation, conditions, own_settings, part_compensation
 from .job import Job, PartSpec
 from .layout import Footprint, Placement, Rect, outline_clear, pack
 from .meshes import PrintMesh, load_mesh
@@ -421,12 +421,13 @@ def plan_project(job: Job, profile: PrintProfile, studio: BambuStudio, *, calibr
     tower, tower_keep_out = _tower(resolved, reach, keep_out)
     plates = _pack_plates(parts, job, area, keep_out, tower, tower_keep_out, interface, bed, reach)
     settings = _project_settings(resolved, profile, slots, interface, system_process, [plate.tower_spot for plate in plates])
-    # Each object carries its filament's compensation; Bambu Studio applies per-object values over the project's.
+    # Bambu Studio applies an object's own values over the project's, so an object carries its filament's
+    # compensation where the two differ, and a calibration coupon always.
+    calibrating = calibration is not None
     for part in parts:
         now = conditions(settings, part.slot.preset)
-        part.compensation = part_compensation(profile, part.slot.key, now, calibrating=calibration is not None)
-        # Rounded to Bambu's 0.0001 mm and written without an exponent, which it would not read.
-        part.object_settings.update({c.setting: f"{round(c.mm, 4) + 0.0:g}" for c in part.compensation})
+        part.compensation = part_compensation(profile, part.slot.key, now, calibrating=calibrating)
+        part.object_settings.update(own_settings(part.compensation, settings, calibrating=calibrating))
     return ProjectPlan(job, profile, parts, slots, plates, settings, bed, calibration)
 
 
