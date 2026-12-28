@@ -352,9 +352,11 @@ def test_a_calibration_coupon_slices_at_zero_whatever_the_profile_measured(tmp_p
     job = parse_job({"parts": [{"file": "holes.step", "turn": False}]}, base=tmp_path, default_output=tmp_path / "holes.3mf")
     plan = plan_project(job, parse_profile(_measured_profile()), STUDIO, calibration="hole")
     write_project(plan, job.output)
-    settings = _object_settings(job.output)["holes"]
-    assert (settings["xy_hole_compensation"], settings["xy_contour_compensation"]) == ("0", "0")
-    gcode, _ = _slice_keeping_gcode(job.output, tmp_path)
+    gcode, roundtrip = _slice_keeping_gcode(job.output, tmp_path)
+    # save-compensation reads both from a coupon, also from one Bambu Studio has saved again.
+    for project in (job.output, roundtrip):
+        settings = _object_settings(project)["holes"]
+        assert (settings["xy_hole_compensation"], settings["xy_contour_compensation"]) == ("0", "0")
     (instance,) = plan.plates[0].instances
     # The one hole sits mid-length, a wall and the dimple band in from the front edge (see coupon.py).
     from print.coupon import DIMPLE_BAND_MM, WALL_MM

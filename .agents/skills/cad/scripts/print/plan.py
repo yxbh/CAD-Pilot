@@ -421,7 +421,8 @@ def plan_project(job: Job, profile: PrintProfile, studio: BambuStudio, *, calibr
     tower, tower_keep_out = _tower(resolved, reach, keep_out)
     plates = _pack_plates(parts, job, area, keep_out, tower, tower_keep_out, interface, bed, reach)
     settings = _project_settings(resolved, profile, slots, interface, system_process, [plate.tower_spot for plate in plates])
-    # Each object carries its filament's compensation; Bambu Studio applies per-object values over the project's.
+    # Bambu Studio applies an object's own values over the project's, so an object carries its filament's
+    # compensation where the two differ, and a calibration coupon always.
     calibrating = calibration is not None
     for part in parts:
         now = conditions(settings, part.slot.preset)
